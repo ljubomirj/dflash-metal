@@ -47,6 +47,21 @@ uv pip install -U vllm --torch-backend=auto --extra-index-url https://wheels.vll
 
 ## 🚀 Quick Start
 
+### Apple Silicon (Transformers + MPS)
+
+The public DFlash serving integrations are currently NVIDIA-oriented. On Apple Silicon, the first viable path is the Transformers backend running through PyTorch MPS.
+
+```bash
+source ~/python3-venv/torch313-metal/bin/activate
+uv pip install -e .
+python -m dflash.mps_demo \
+  --model Qwen/Qwen3-8B \
+  --draft-model z-lab/Qwen3-8B-DFlash-b16 \
+  --max-new-tokens 64
+```
+
+See [METAL.md](METAL.md) for the Apple Silicon notes in this fork.
+
 ### vLLM
 
 ```bash
