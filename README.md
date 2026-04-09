@@ -62,6 +62,32 @@ python -m dflash.mps_demo \
 
 See [METAL.md](METAL.md) for the Apple Silicon notes in this fork.
 
+### Apple Silicon Terminal Chat
+
+```bash
+python -m dflash.chat \
+  --model Qwen/Qwen3-8B \
+  --draft-model z-lab/Qwen3-8B-DFlash-b16 \
+  --mode compare
+```
+
+Modes:
+
+- `dflash` runs the draft model path
+- `ar` runs plain autoregressive decoding
+- `compare` runs both and prints timing stats side by side
+
+### Apple Silicon Local Web UI
+
+```bash
+python -m dflash.web \
+  --model Qwen/Qwen3-8B \
+  --draft-model z-lab/Qwen3-8B-DFlash-b16 \
+  --port 8001
+```
+
+Then open `http://127.0.0.1:8001`.
+
 ### vLLM
 
 ```bash

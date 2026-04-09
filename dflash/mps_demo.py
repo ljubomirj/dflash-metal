@@ -1,10 +1,6 @@
 import argparse
-import os
 
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
-
-from .model import DFlashDraftModel
+from .runtime import ChatRuntime
 
 
 def parse_args() -> argparse.Namespace:
@@ -30,54 +26,21 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
-
-    if not torch.backends.mps.is_available():
-        raise RuntimeError("MPS is not available in the current PyTorch environment.")
-
-    device = torch.device("mps")
-    dtype = torch.float16
-
-    print(f"device={device} dtype={dtype}")
+    runtime = ChatRuntime(
+        args.model,
+        args.draft_model,
+        attn_implementation=args.attn_implementation,
+    )
+    result = runtime.generate(
+        [{"role": "user", "content": args.prompt}],
+        mode="dflash",
+        max_new_tokens=args.max_new_tokens,
+        temperature=args.temperature,
+    )
+    print(f"device={runtime.device} dtype={runtime.dtype}")
     print(f"target={args.model}")
     print(f"draft={args.draft_model}")
-
-    tokenizer = AutoTokenizer.from_pretrained(args.model)
-    target = AutoModelForCausalLM.from_pretrained(
-        args.model,
-        dtype=dtype,
-        attn_implementation=args.attn_implementation,
-        low_cpu_mem_usage=True,
-    ).to(device).eval()
-    draft = DFlashDraftModel.from_pretrained(
-        args.draft_model,
-        dtype=dtype,
-        attn_implementation=args.attn_implementation,
-        low_cpu_mem_usage=True,
-    ).to(device).eval()
-
-    messages = [{"role": "user", "content": args.prompt}]
-    input_ids = tokenizer.apply_chat_template(
-        messages,
-        return_tensors="pt",
-        add_generation_prompt=True,
-        enable_thinking=False,
-    ).to(device)
-
-    stop_token_ids = []
-    if tokenizer.eos_token_id is not None:
-        stop_token_ids.append(tokenizer.eos_token_id)
-
-    with torch.inference_mode():
-        output = draft.spec_generate(
-            target=target,
-            input_ids=input_ids,
-            max_new_tokens=args.max_new_tokens,
-            stop_token_ids=stop_token_ids or None,
-            temperature=args.temperature,
-        )
-
-    print(tokenizer.decode(output[0], skip_special_tokens=False))
+    print(result.text)
 
 
 if __name__ == "__main__":
